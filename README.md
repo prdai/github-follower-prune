@@ -46,11 +46,11 @@ The default `gh auth login` scopes do not include `user`, so blocking returns `4
 
 ## how it works
 
-1. list every follower of `USER_NAME`, paginated at 100 per page
-2. fetch each follower's profile
-3. when both their `followers` and `following` counts exceed the thresholds, send `PUT` then `DELETE` to `/user/blocks/{login}`
+1. paginate followers of `USER_NAME` through GitHub's GraphQL API (100 per page), fetching each follower's `followers` and `following` counts in the same request
+2. stream matching followers whose counts both exceed the thresholds into a background worker while pagination continues
+3. send `PUT` then `DELETE` to `/user/blocks/{login}` serially with a 1-second pause between mutative requests, retrying transient `5xx` and `403`/`429` rate-limit responses
 
-Blocking removes the follow relationship; unblocking afterwards avoids leaving the account blocked. Profile lookups run with a small concurrency cap to stay clear of secondary rate limits.
+Blocking removes the follow relationship; unblocking afterwards avoids leaving the account blocked. Serializing mutative requests and retrying on `Retry-After` / `X-RateLimit-Reset` stays clear of GitHub's secondary rate limits and avoids leaving an account blocked if an unblock is throttled.
 
 ## automation
 

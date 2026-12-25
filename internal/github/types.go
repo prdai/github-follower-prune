@@ -6,13 +6,7 @@ type GithubUser struct {
 	Following int    `json:"following"`
 }
 
-type GithubFollower struct {
-	Login string `json:"login"`
-}
-
-type GithubUserURI string
-
 type GithubBlockURI struct {
-	URI    string
+	Path   string
 	Method string
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -34,15 +35,17 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	result, err := client.PruneMassFollowers(config)
+	result, err := client.PruneMassFollowers(context.Background(), config)
+	if result != nil {
+		for _, login := range result.Blocked {
+			fmt.Printf("pruned %s\n", login)
+		}
+		for login, pruneErr := range result.Failed {
+			fmt.Fprintf(os.Stderr, "FAILED %s: %v\n", login, pruneErr)
+		}
+	}
 	if err != nil {
 		return err
-	}
-	for _, login := range result.Blocked {
-		fmt.Printf("pruned %s\n", login)
-	}
-	for login, err := range result.Failed {
-		fmt.Fprintf(os.Stderr, "FAILED %s: %v\n", login, err)
 	}
 	fmt.Printf("done: %d pruned, %d failed\n", len(result.Blocked), len(result.Failed))
 	return nil
